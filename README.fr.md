@@ -140,6 +140,12 @@ Chaque point d’accès indique son type d’opération et si votre clé peut l�
 Le [guide de développement](docs/development.md#list-functions-without-browsing-documentation)
 explique comment comparer ce catalogue avec la collection Postman publique d’Organilog.
 
+Tous les utilisateurs authentifiés peuvent consulter les mises à jour de la
+passerelle et des routes dans la console et dans le champ `updates` mis en cache
+de `GET /v1/catalog`. La console vérifie les versions GitHub via le serveur une
+fois par jour. Pour [désactiver les vérifications](docs/administration.md#release-and-route-notices),
+ajoutez `'check_for_updates' => false` dans `config.php`. L’installation reste manuelle.
+
 ### Autoriser les modifications dans Organilog
 
 Les nouvelles installations autorisent uniquement la lecture. Pour permettre les

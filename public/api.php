@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 // Front controller for /v1/*. Routes:
 //   GET          /v1/catalog                     endpoints, flagged with what this key may call
+//   GET          /v1/updates                     refresh release information only when due
+//   POST         /v1/admin/updates/check         force a check (admin key only)
 //   GET          /v1/status                      passive shared Organilog availability
 //   GET|POST     /v1/{entity}[/{action}]         proxy to Organilog (GET only for reads; query string = body)
 //   GET|POST     /v1/admin/keys                  list / create keys            (admin key only)
@@ -17,6 +19,7 @@ use Organilog\Principal;
 use Organilog\Proxy;
 use Organilog\Upstream;
 use Organilog\UpstreamHealth;
+use Organilog\UpdateCheck;
 use Organilog\Usage;
 
 require __DIR__ . '/../src/bootstrap.php';
@@ -64,7 +67,7 @@ function json_body(): array
 function require_admin(Principal $principal): void
 {
     if (!$principal->isAdmin) {
-        throw new ApiError(403, 'admin_only', 'Key management needs the admin key.');
+        throw new ApiError(403, 'admin_only', 'This operation needs the admin key.');
     }
 }
 
@@ -91,6 +94,16 @@ try {
         // Polling reads local state and never consumes upstream traffic or the tool's budget.
         respond(200, ['ok' => true, 'upstream' => (new UpstreamHealth($config['organilog']))->snapshot()]);
     }
+    if ($path === 'updates' || $path === 'admin/updates/check') {
+        $force = $path === 'admin/updates/check';
+        if ($force) require_admin($principal);
+        if ($method !== ($force ? 'POST' : 'GET')) {
+            throw new ApiError(405, 'method_not_allowed', 'Unsupported update check method.');
+        }
+        // Automatic checks use the shared daily cache, even for an admin key.
+        $updates = (new UpdateCheck($config['check_for_updates']))->check($catalog, $force);
+        respond(200, ['ok' => true, 'updates' => $updates]);
+    }
     $usage->hit($principal);
     $audit['key'] = $principal->name;
 
@@ -111,6 +124,7 @@ try {
             ],
             'writes_enabled' => !empty($config['allow_writes']),
             'verify_updates' => !empty($config['verify_updates']),
+            'updates'        => (new UpdateCheck($config['check_for_updates']))->snapshot($catalog),
             'catalog'        => $data,
         ]);
     }

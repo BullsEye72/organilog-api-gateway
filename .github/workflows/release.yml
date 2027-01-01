@@ -39,4 +39,5 @@ jobs:
           gh release create "$RELEASE_TAG" \
             "organilog-${RELEASE_TAG}.zip" \
             "organilog-${RELEASE_TAG}.zip.sha256" \
+            organilog-updates.json \
             --verify-tag --generate-notes --title "$RELEASE_TAG"

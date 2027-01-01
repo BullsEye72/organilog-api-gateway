@@ -18,7 +18,9 @@ git archive --format=zip --prefix=organilog/ --output="dist/$archive" HEAD -- \
     deploy/nginx.conf \
     README.md README.fr.md docs LICENSE NOTICE SECURITY.md CODE_OF_CONDUCT.md CONTRIBUTING.md
 
+php .github/scripts/release-manifest.php "dist/$archive" "$version" dist/organilog-updates.json
 unzip -t "dist/$archive"
+test "$(unzip -p "dist/$archive" organilog/data/VERSION)" = "$version"
 (
     cd dist
     sha256sum "$archive" > "$archive.sha256"

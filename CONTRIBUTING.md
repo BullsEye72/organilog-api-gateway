@@ -53,6 +53,7 @@ Run the browser console checks with Node.js, without installing packages:
 ```sh
 node tests/console_status_test.js
 node tests/console_requests_test.js
+node tests/console_updates_test.js
 node tests/catalog_test.mjs
 node tests/catalog_sync_test.mjs
 ```
@@ -65,7 +66,7 @@ docker compose --profile test run --rm test
 docker compose --profile test run --rm apache-test
 ```
 
-The Docker commands cover the PHP checks; run the two Node.js checks separately
+The Docker commands cover the PHP checks; run the Node.js checks separately
 for console changes. The offline suites use disposable fixtures and do not need
 live Organilog credentials. If you cannot run a relevant check, say so in your PR
 and explain what you verified instead.

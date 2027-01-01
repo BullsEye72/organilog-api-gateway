@@ -122,6 +122,7 @@ Run the offline checks with PHP and its required extensions:
 php tests/run.php
 node tests/console_status_test.js
 node tests/console_requests_test.js
+node tests/console_updates_test.js
 node tests/catalog_test.mjs
 node tests/catalog_sync_test.mjs
 ```
@@ -276,9 +277,9 @@ fails, is cancelled, or is skipped. Workflow actions are pinned to commit hashes
 Dependabot opens weekly grouped update PRs for them.
 
 To inspect a build, download **release-package** from its Actions run. It contains
-an installable ZIP and a SHA-256 checksum, retained for seven days. You can also
-build the last committed revision locally with Git, Bash, unzip, and sha256sum
-(available on Linux or Git Bash on Windows):
+an installable ZIP, a SHA-256 checksum and a release manifest, retained for
+seven days. To build locally, use Git, Bash, unzip, sha256sum and PHP 8.1+
+with the ZIP extension. The extension is only needed for packaging.
 
 ```sh
 bash .github/scripts/package-release.sh dev
@@ -305,7 +306,12 @@ git push origin v1.0.0
 Tags must use `vMAJOR.MINOR.PATCH`; other `v*` tags fail packaging. The
 [release workflow](../.github/workflows/release.yml) reruns the complete CI workflow
 on the tagged commit. Only after every check succeeds does it publish a GitHub
-Release with generated notes, the tested ZIP, and its checksum. Publishing uses
+Release with generated notes, the tested ZIP, its checksum and
+`organilog-updates.json`. The packager writes the tag to `data/VERSION` inside
+the ZIP and builds the manifest from the archived catalog. Route fingerprints
+ignore ordering of JSON object keys and the catalog generation time. The
+[update checker](administration.md#release-and-route-notices) compares these
+fingerprints locally. Keep the release asset name stable. Publishing uses
 the built-in `GITHUB_TOKEN`; only that job has `contents: write` permission. Create
 a new version tag for subsequent releases rather than moving an existing tag.
 

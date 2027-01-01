@@ -32,7 +32,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, mbstring, json, session
+          extensions: curl, mbstring, json, session, zip
           coverage: none
           tools: none
       - name: Check PHP syntax
@@ -53,6 +53,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.sha256
+            dist/organilog-updates.json
           if-no-files-found: error
           retention-days: 7
 
@@ -70,6 +71,7 @@ jobs:
           package-manager-cache: false
       - run: node tests/console_status_test.js
       - run: node tests/console_requests_test.js
+      - run: node tests/console_updates_test.js
       - run: node tests/catalog_test.mjs
       - run: node tests/catalog_sync_test.mjs
 

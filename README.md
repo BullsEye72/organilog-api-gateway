@@ -122,6 +122,12 @@ its operation kind and whether your key is allowed to use it. See the
 [development guide](docs/development.md#list-functions-without-browsing-documentation)
 for checking coverage against Organilog's public Postman collection.
 
+All authenticated users can see gateway and route updates in the console
+and in the cached `updates` field of `GET /v1/catalog`. The console checks
+GitHub releases through the server once a day. Set `'check_for_updates' => false`
+in `config.php` to [disable checks](docs/administration.md#release-and-route-notices).
+Upgrades remain manual.
+
 ### Enable changes to Organilog
 
 New installations allow reads only. To enable creates, updates, and deletes, open
