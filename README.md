@@ -87,6 +87,10 @@ Setup saves your configuration and locks itself. If it asks you to remove
 Use a separate key for each integration. The admin key lets you manage those keys;
 keep it for administration.
 
+The status bar shows today's Organilog calls, the last minute of traffic and the
+latest cooldown. In **Keys**, admins can see five minutes of activity per tool
+and identify the busiest integrations. [How counts work](docs/administration.md#organilog-availability-and-cooldowns)
+
 ![API key management showing per-integration permissions, request limits, usage, and key controls; key names and prefixes are blurred](docs/screenshots/api-keys.png)
 
 *Manage permissions and request limits per integration, with usage and last-used

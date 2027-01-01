@@ -40,5 +40,43 @@ for ($i = 0; $i < 3; $i++) {
 }
 [$status] = request($base, '/v1/catalog', $statusKey);
 check($status === 200, 'Status polling must leave the tool request budget intact.');
+$incident = [
+    'at' => time() - 5, 'until' => time() + 30, 'code' => 'upstream_rate_limited',
+    'upstream_status' => 429, 'calls_last_minute' => 10, 'key_name' => 'inventory', 'key_id' => 'k_1',
+];
+file_put_contents($healthFile, json_encode(['last_cooldown' => $incident, 'calls_by_second' => [time() => 4]]));
+[$status, $data] = request($base, '/v1/status', $statusKey);
+$publicIncident = $data['upstream']['last_cooldown'];
+check($status === 200 && $data['upstream']['calls_last_minute'] === 4 && $publicIncident['upstream_status'] === 429,
+    'Tool keys can monitor aggregate traffic and cooldowns.');
+check(!array_key_exists('key_name', $publicIncident) && !array_key_exists('key_id', $publicIncident),
+    'Tool keys cannot identify another caller.');
+[$status, $data] = request($base, '/v1/status', $admin);
+check($data['upstream']['last_cooldown']['key_name'] === 'inventory', 'Admin can identify the caller.');
+
+// Cover renamed and duplicate keys, legacy entries, malformed lines and an entry spanning two read chunks.
+$log = $root . '/var/logs/audit-' . date('Y-m') . '.jsonl';
+$recent = ['ts' => date(DATE_ATOM), 'key_id' => $statusId, 'key' => 'previous-name'];
+foreach ([
+    ['ts' => date(DATE_ATOM, time() - 301), 'key_id' => $statusId, 'upstream_calls' => 100],
+    $recent + ['upstream_calls' => 100, 'body' => str_repeat('x', 350000)],
+    $recent + ['upstream_calls' => 3, 'body' => str_repeat('x', 66000)],
+    ['ts' => date(DATE_ATOM), 'key' => 'passive-status', 'upstream_calls' => 100],
+    ['ts' => date(DATE_ATOM), 'key' => 'passive-status', 'key_id' => 'k_2', 'upstream_calls' => 100],
+] as $entry) {
+    file_put_contents($log, json_encode($entry) . "\n", FILE_APPEND);
+}
+file_put_contents($log, "{malformed}\n", FILE_APPEND);
+[$status] = request($base, '/v1/catalog', $statusKey);
+if ($status === 200) { // A clock minute may have elapsed since the first catalog read.
+    [$status] = request($base, '/v1/catalog', $statusKey);
+}
+check($status === 429, 'Rate limiting still applies to tool requests.');
+[$status, $data] = request($base, '/v1/admin/keys', $admin);
+$tool = array_values(array_filter($data['keys'], fn ($k) => $k['id'] === $statusId))[0];
+check($status === 200 && $data['recent_seconds'] === 300 && isset($tool['usage']['this_minute']),
+    'Key activity uses a five-minute window alongside the rate limiter.');
+check($tool['usage']['recent'] === ['requests' => 2, 'rate_limited' => 1, 'upstream_calls' => 3],
+    'Only recent activity for this stable key id counts, including rate-limit rejections.');
 request($base, '/v1/admin/keys/' . $statusId, $admin, 'DELETE');
 unlink($healthFile);

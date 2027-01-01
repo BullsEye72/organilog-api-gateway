@@ -101,6 +101,11 @@ de fichiers.
 Utilisez une clé distincte pour chaque intégration. La clé d’administration sert à
 gérer ces clés ; réservez-la aux opérations d’administration.
 
+La barre d’état indique les appels Organilog du jour et de la dernière minute,
+ainsi que la dernière pause automatique. Dans **Keys**, les administrateurs
+peuvent consulter les cinq dernières minutes d’activité par outil et repérer
+les intégrations les plus actives. [Détail du calcul](docs/administration.md#organilog-availability-and-cooldowns)
+
 ![Gestion des clés API avec les permissions, les limites de requêtes, l’utilisation et les actions par intégration ; les noms et préfixes des clés sont floutés](docs/screenshots/api-keys.png)
 
 *Gérez les permissions et les limites de chaque intégration, avec un aperçu de

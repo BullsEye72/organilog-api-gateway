@@ -34,20 +34,30 @@ $responseState = tempnam(sys_get_temp_dir(), 'organilog-response-');
 file_put_contents($responseState, '{}');
 try {
     check($health->snapshot()['state'] === 'unknown', 'Fresh status is unknown');
+    $GLOBALS['test_now'] = strtotime('2026-03-10 23:59:30');
     $old = $health->acquire();
     $health->record($old, 0, true, 5);
     check($health->snapshot()['state'] === 'degraded', 'First failure degrades');
     $health->record($otherWorker->acquire(), 503, false, 10);
     check($otherWorker->snapshot()['state'] === 'unavailable', 'Workers share cooldown');
+    check($health->snapshot()['calls_today'] === 1, 'Only HTTP replies count toward observed calls');
     blocked($otherWorker);
     $health->record($old, 200, false, 1);
     check($health->snapshot()['state'] === 'unavailable', 'Late success cannot clear cooldown');
-    $GLOBALS['test_now'] += 61;
+    check($health->snapshot()['calls_last_minute'] === 2, 'Count late answers in the same second');
+    $GLOBALS['test_now'] += 59;
+    check($health->snapshot()['calls_today'] === 0 && $health->snapshot()['calls_last_minute'] === 2,
+        'Midnight resets today without truncating the rolling minute');
+    $GLOBALS['test_now']++;
+    check($health->snapshot()['calls_last_minute'] === 0, 'Calls exactly 60 seconds old expire');
+    $firstPause = $health->snapshot()['last_cooldown'];
+    check($firstPause['calls_last_minute'] === 1, 'Late completions do not change the recorded cooldown');
     check($health->snapshot()['state'] === 'retry_ready', 'No automatic healthy status after expiry');
     $probe = $health->acquire();
     check($health->snapshot()['state'] === 'recovering', 'One probe gets a lease');
     blocked($otherWorker);
     $health->record($probe, 0, true, 10);
+    check($health->snapshot()['last_cooldown'] === $firstPause, 'A failed probe preserves the original incident');
     check($health->snapshot()['state'] === 'unavailable', 'Failed probe reopens');
     $GLOBALS['test_now'] += 61;
     $abandoned = $health->acquire();
@@ -85,12 +95,14 @@ try {
     $GLOBALS['test_now'] = \time();
     $options = $settings + ['account' => 'test', 'token' => 'test', 'base_url' => 'http://' . $address];
     file_put_contents($file, '{}');
-    $upstream = new Upstream($options, $health);
+    $upstream = new Upstream($options, $health, new Principal('k_1', 'inventory', false));
     [$status, $body] = $upstream->call('ok', [], true);
     check($status === 200 && $body['fixture'], 'Successful JSON is unchanged');
     $upstream->call('bad_request', [], true);
     check($health->snapshot()['state'] === 'healthy', 'HTTP 422 does not trip breaker');
     $upstream->call('rate_limit', [], true);
+    check($health->snapshot(true)['last_cooldown']['key_name'] === 'inventory', 'Upstream records the caller on a new cooldown');
+    check(!array_key_exists('key_name', $health->snapshot()['last_cooldown']), 'Anonymous snapshots omit the caller');
     check($health->snapshot()['retry_after'] === 120, '429 trips immediately and honors Retry-After');
     $before = $upstream->calls;
     try { $upstream->call('ok', [], false); } catch (ApiError $e) {

@@ -33,14 +33,24 @@ final class UpstreamHealth
         });
     }
 
-    public function record(int $generation, int $status, bool $transportFailed, int $ms, int $retryAfter = 0, bool $invalidResponse = false): void
+    public function record(int $generation, int $status, bool $transportFailed, int $ms, int $retryAfter = 0, bool $invalidResponse = false, ?Principal $caller = null): void
     {
-        JsonFile::update($this->file, function (array $s) use ($generation, $status, $transportFailed, $ms, $retryAfter, $invalidResponse) {
+        JsonFile::update($this->file, function (array $s) use ($generation, $status, $transportFailed, $ms, $retryAfter, $invalidResponse, $caller) {
+            $now = time();
+            // Counted before the generation check: a late answer still spent Organilog quota.
+            // Only calls Organilog answered count; a connection failure may never have reached it.
+            if ($status > 0) {
+                $day = date('Y-m-d', $now);
+                $s['calls_today'] = ($s['calls_day'] ?? '') === $day ? ($s['calls_today'] ?? 0) + 1 : 1;
+                $s['calls_day'] = $day;
+                $recent = self::lastMinute($s, $now);
+                $recent[$now] = ($recent[$now] ?? 0) + 1;
+                $s['calls_by_second'] = $recent;
+            }
             // An older in-flight request must not undo a cooldown or a newer probe.
             if ($generation !== ($s['generation'] ?? 0)) {
                 return [$s, null];
             }
-            $now = time();
             $s['last_observed_at'] = $now;
             $s['last_ms'] = $ms;
             $s['last_http_status'] = $status ?: null;
@@ -65,7 +75,16 @@ final class UpstreamHealth
                 ];
                 if (!empty($s['open_until']) || $status === 429 || $retryAfter > 0
                     || $s['failures'] >= max(1, (int) ($this->settings['failure_threshold'] ?? 2))) {
+                    $opening = empty($s['open_until']);
                     $s['open_until'] = $now + max(1, (int) ($this->settings['cooldown_seconds'] ?? 60), $retryAfter);
+                    // A failed recovery probe extends the same outage; keep whoever started it.
+                    if ($opening) {
+                        $s['last_cooldown'] = $s['last_failure'] + [
+                            'until' => $s['open_until'],
+                            'calls_last_minute' => array_sum(self::lastMinute($s, $now)),
+                            'key_name' => $caller?->name,
+                        ];
+                    }
                     $s['probe_until'] = 0;
                     $s['generation'] = $generation + 1;
                 }
@@ -74,8 +93,11 @@ final class UpstreamHealth
         });
     }
 
-    /** Passive status: polling this never contacts Organilog or reserves a probe. */
-    public function snapshot(): array
+    /**
+     * Passive status: polling this never contacts Organilog or reserves a probe.
+     * Key names are for the admin only; a tool key must not learn about the other integrations.
+     */
+    public function snapshot(bool $identifyKeys = false): array
     {
         $s = JsonFile::read($this->file);
         $now = time();
@@ -104,6 +126,22 @@ final class UpstreamHealth
                 'code' => $s['last_failure']['code'],
                 'upstream_status' => $s['last_failure']['upstream_status'],
             ] : null,
+            // Calls made through this gateway only: other tools using the same account are not seen.
+            'calls_today' => ($s['calls_day'] ?? '') === date('Y-m-d', $now) ? ($s['calls_today'] ?? 0) : 0,
+            'calls_last_minute' => array_sum(self::lastMinute($s, $now)),
+            'last_cooldown' => isset($s['last_cooldown']) ? [
+                'at' => gmdate(DATE_ATOM, $s['last_cooldown']['at']),
+                'until' => gmdate(DATE_ATOM, $s['last_cooldown']['until']),
+                'code' => $s['last_cooldown']['code'],
+                'upstream_status' => $s['last_cooldown']['upstream_status'],
+                'calls_last_minute' => $s['last_cooldown']['calls_last_minute'],
+            ] + ($identifyKeys ? ['key_name' => $s['last_cooldown']['key_name'] ?? null] : []) : null,
         ];
+    }
+
+    /** Per-second call counts for the trailing 60 seconds: a sliding window, unlike a clock minute. */
+    private static function lastMinute(array $s, int $now): array
+    {
+        return array_filter($s['calls_by_second'] ?? [], static fn (int $second) => $second > $now - 60 && $second <= $now, ARRAY_FILTER_USE_KEY);
     }
 }

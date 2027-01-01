@@ -44,6 +44,9 @@ final class Usage
         return [
             'last_used_at' => $u['last_used_at'] ?? null,
             'today'        => ($u['day'] ?? '') === date('Y-m-d') ? ($u['day_count'] ?? 0) : 0,
+            // The limiter's own clock-minute window, so it resets at :00. Never exceeds the limit:
+            // a rejected request does not persist its increment.
+            'this_minute'  => ($u['minute'] ?? '') === date('Y-m-d H:i') ? ($u['minute_count'] ?? 0) : 0,
             'total'        => $u['total'] ?? 0,
         ];
     }

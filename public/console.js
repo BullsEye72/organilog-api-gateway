@@ -96,6 +96,10 @@ async function connect(key) {
   state.healthError = false;
   state.key = key;
   state.info = null;
+  renderUpstreamStatus();
+  $("#view-keys").hidden = true;
+  $("#keys-table tbody").replaceChildren();
+  $("#key-editor").hidden = true;
   state.checking = false;
   if ($("#update-dialog").open) $("#update-dialog").close();
   renderUpdates();
@@ -276,8 +280,25 @@ function renderUpstreamStatus() {
     if (h.last_observed_at) parts.push(`Last observation ${ago(h.last_observed_at)}${h.last_http_status ? ` (HTTP ${h.last_http_status})` : ""}.`);
     else parts.push("Waiting for the first Organilog request.");
     if (h.last_success_at) parts.push(`Last reachable ${ago(h.last_success_at)}.`);
+    if (h.calls_today !== undefined) {
+      const limit = dailyLimit();
+      parts.push(`≈ ${h.calls_today.toLocaleString()}${limit ? ` / ${limit.toLocaleString()}` : ""} Organilog calls today, ` +
+        `${h.calls_last_minute} in the last minute (this gateway only).`);
+    }
+    const c = h.last_cooldown;
+    if (c && Date.now() - new Date(c.at).getTime() < 86400000) {
+      parts.push(`Last cooldown ${ago(c.at)} from ${c.upstream_status ? `HTTP ${c.upstream_status}` : c.code}` +
+        ` after ${c.calls_last_minute} calls in 60s${state.info.key?.is_admin && c.key_name ? `, on a request from "${c.key_name}"` : ""}.`);
+    }
   }
   $("#upstream-detail").textContent = parts.join(" ");
+}
+
+// Organilog documents a daily quota in prose ("limite journalière de 40.000 requêtes").
+function dailyLimit() {
+  const m = state.info?.catalog?.daily_limit_note?.match(/([\d.,\s]+)\s*requêtes/i);
+  const n = m ? parseInt(m[1].replace(/\D/g, ""), 10) : NaN;
+  return n > 0 ? n : null;
 }
 
 function renderWhoami() {
@@ -528,20 +549,47 @@ function renderKeyPermissions(permissions) {
     : el("span", { class: "muted" }, "none");
 }
 
-async function loadKeys() {
-  const res = await api("GET", "/v1/admin/keys");
+// quiet: background refresh, which keeps the current table on failure instead of alerting.
+async function loadKeys(quiet = false) {
+  const info = state.info;
+  if (!info?.key?.is_admin || (quiet && loadKeys.pending)) return;
+  const request = api("GET", "/v1/admin/keys");
+  loadKeys.pending = request;
+  const res = await request.catch(() => null);
+  if (loadKeys.pending !== request) return;
+  loadKeys.pending = null;
+  if (state.info !== info) return;
+
   const tbody = $("#keys-table tbody");
+  if (!res?.ok || !Array.isArray(res.json?.keys)) {
+    if (!quiet) {
+      tbody.replaceChildren();
+      toast(res?.json?.error?.message ?? "Could not load keys.");
+    }
+    return;
+  }
+  if (quiet && tbody.contains(document.activeElement)) return;
   tbody.replaceChildren();
-  if (!res.ok) { toast(res.json?.error?.message ?? `HTTP ${res.status}`); return; }
-  state.keys = res.json.keys;
-  if (!state.keys.length) tbody.append(el("tr", {}, el("td", { colspan: 7, class: "muted" }, "No keys yet. Create one per tool.")));
-  for (const k of state.keys) {
-    tbody.append(el("tr", { class: k.enabled ? "" : "disabled" },
+  const keys = res.json.keys;
+  const minutes = Math.round((res.json.recent_seconds ?? 300) / 60);
+  $("#keys-recent-head").textContent = `Last ${minutes} min`;
+  // Rank integrations by upstream activity, including verification reads and retries.
+  const busiest = keys.reduce((max, k) => Math.max(max, k.usage.recent?.upstream_calls ?? 0), 0);
+  if (!keys.length) tbody.append(el("tr", {}, el("td", { colspan: 8, class: "muted" }, "No keys yet. Create one per tool.")));
+  for (const k of keys) {
+    const r = k.usage.recent;
+    const top = busiest > 0 && r?.upstream_calls === busiest;
+    tbody.append(el("tr", { class: [k.enabled ? "" : "disabled", top ? "busiest" : ""].join(" ").trim() },
       el("td", {}, el("strong", {}, k.name), k.notes ? el("div", { class: "muted" }, k.notes) : null, k.enabled ? null : el("div", { class: "muted" }, "disabled")),
       el("td", {}, el("code", {}, `${k.prefix}…`)),
       el("td", {}, renderKeyPermissions(k.permissions)),
-      el("td", {}, k.rate_limit_per_minute || "∞"),
+      el("td", { title: "Requests in the current clock minute against this key's limit" },
+        `${k.usage.this_minute ?? "-"} / ${k.rate_limit_per_minute || "∞"}`),
       el("td", {}, k.usage.today),
+      r ? el("td", { title: "An update with verification can make several Organilog calls" },
+        el("strong", {}, String(r.upstream_calls)), " Organilog calls",
+        el("div", { class: "muted" }, `${r.requests} requests${r.rate_limited ? ` · ${r.rate_limited} rejected by limit` : ""}`),
+        top ? el("span", { class: "chip" }, "Busiest") : null) : el("td", {}, "-"),
       el("td", {}, ago(k.usage.last_used_at)),
       el("td", { class: "actions-cell" },
         el("button", { onclick: () => openKeyEditor(k) }, "Edit"), " ",
@@ -719,6 +767,9 @@ if (saved) connect(saved);
 
 setInterval(() => { if (!document.hidden) loadUpstreamStatus(); }, 10000);
 setInterval(() => { if (!document.hidden) renderUpstreamStatus(); }, 1000);
+setInterval(() => {
+  if (!document.hidden && !$("#view-keys").hidden && $("#key-editor").hidden) loadKeys(true);
+}, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadUpstreamStatus(); });
 
 fetch('/branding.php', { cache: 'no-store' }).then((res) => res.json()).then((brand) => {

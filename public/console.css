@@ -72,6 +72,7 @@
 .upstream-health[data-state="recovering"] strong,
 .upstream-health[data-state="retry_ready"] strong { color: var(--update); }
 .upstream-health[data-state="unavailable"] strong { color: var(--delete); }
+#keys-table tr.busiest td { background: var(--note-bg); }
 html, body { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; }
 code, pre, textarea, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; }
