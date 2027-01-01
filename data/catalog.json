@@ -1,6 +1,6 @@
 {
   "source": "https://documenter.getpostman.com/view/2071554/UzJFxK4j",
-  "generated_at": "2026-11-01T21:18:05.843Z",
+  "generated_at": "2027-01-01T13:50:58.514Z",
   "daily_limit_note": "limite journalière de 40.000 requêtes",
   "entities": {
     "account": {
@@ -21,6 +21,14 @@
     },
     "contrat": {
       "group": "Contrat",
+      "note": null
+    },
+    "contrat_status": {
+      "group": "ContratStatut",
+      "note": null
+    },
+    "contrat_type": {
+      "group": "ContratTypes",
       "note": null
     },
     "equipement": {
@@ -229,7 +237,7 @@
       "group": "Client",
       "name": "Client READ ALL",
       "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#4e29ab0d-a280-417e-a3df-05cca1f1d41d",
-      "description": "Permet de chercher les clients par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir tous les clients.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre fk_filiale_id (optionnel) permet de filtrer pour obtenir uniquement les éléments appartenant à une filiale (cf. un Type d'Activité).\nLe paramètre email (optionnel) permet de filtrer pour obtenir uniquement les éléments ayant exactement l'email spécifié.\nLe paramètre type (optionnel) permet de filtrer pour obtenir uniquement les éléments lié à un type. Les valeurs possibles sont les suivantes : \"0\" (Prospect), \"1\" (Client), \"2\" (Partenaire).\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
+      "description": "Permet de chercher les clients par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir tous les clients.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre fk_filiale_id (optionnel) permet de filtrer pour obtenir uniquement les éléments appartenant à une filiale (cf. un Type d'Activité).\nLe paramètre email (optionnel) permet de filtrer pour obtenir uniquement les éléments ayant exactement l'email spécifié.\nLe paramètre type (optionnel) permet de filtrer pour obtenir uniquement les éléments lié à un type. Les valeurs possibles sont les suivantes : \"0\" (Prospect), \"1\" (Client), \"2\" (Partenaire).\nLe paramètre phone (optionnel) permet de filtrer sur l'un ou l'autre des champs de téléphone.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
       "sample": {
         "last_datetime": "2022-02-10 12:00",
         "page_nbr": "1",
@@ -328,7 +336,7 @@
       "group": "Client",
       "name": "Client SEARCH",
       "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#b3b42896-6126-415c-8663-2f62d1ec5aba",
-      "description": "Permet de chercher les clients qui possèdent un mot-clé dans le titre de celui-ci.\nLe terme a rechercher est défini soit par le paramètre title (pour chercher par libellé du client) soit par le terme code (pour chercher par 'autre identifiant' avec une recherche exacte).\nUne limite de 10 résultats au maximum est proposé, trié par ordre alphabétique.\nLe paramètre fk_filiale_id (optionnel) permet de filtrer pour obtenir uniquement les éléments appartenant à une filiale (cf. un Type d'Activité).\nLe paramètre type (optionnel) permet de filtrer pour obtenir uniquement les éléments lié à un type. Les valeurs possibles sont les suivantes : \"0\" (Prospect), \"1\" (Client), \"2\" (Partenaire).\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
+      "description": "Permet de chercher les clients qui possèdent un mot-clé dans le titre de celui-ci.\nLe terme a rechercher est défini soit par le paramètre title (pour chercher par libellé du client) soit par le terme code (pour chercher par 'autre identifiant' avec une recherche exacte).\nUne limite de 10 résultats au maximum est proposé, trié par ordre alphabétique.\nLe paramètre fk_filiale_id (optionnel) permet de filtrer pour obtenir uniquement les éléments appartenant à une filiale (cf. un Type d'Activité).\nLe paramètre type (optionnel) permet de filtrer pour obtenir uniquement les éléments lié à un type. Les valeurs possibles sont les suivantes : \"0\" (Prospect), \"1\" (Client), \"2\" (Partenaire).\nLe paramètre phone (optionnel) permet de filtrer sur l'un ou l'autre des champs de téléphone.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
       "sample": {
         "title": "example",
         "code": "example"
@@ -545,7 +553,7 @@
       "group": "Contact",
       "name": "Contact READ ALL",
       "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#9e151e59-0a17-47e2-9c37-6045e840bb94",
-      "description": "Permet de chercher les contacts par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir tous les contacts.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre \" fk_client_id \" (optionnel) permet de retourner uniquement les éléments liés à l'ID d'un client.\nLe paramètre email (optionnel) permet de filtrer pour obtenir uniquement les éléments ayant exactement l'email spécifié.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
+      "description": "Permet de chercher les contacts par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir tous les contacts.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre \" fk_client_id \" (optionnel) permet de retourner uniquement les éléments liés à l'ID d'un client.\nLe paramètre email (optionnel) permet de filtrer pour obtenir uniquement les éléments ayant exactement l'email spécifié.\nLe paramètre phone (optionnel) permet de filtrer sur le champ de téléphone.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
       "sample": {
         "last_datetime": "2022-02-10 12:00",
         "page_nbr": "1",
@@ -622,6 +630,8 @@
         "data": {
           "fk_client_id": "2026542",
           "fk_adresse_id": "3982858",
+          "fk_status_id": "6950",
+          "fk_type_id": "6908",
           "titre": "Entretien annuel",
           "code": "REF123",
           "date_start": "2024-01-01",
@@ -629,6 +639,7 @@
           "minute": "3600",
           "budget": "4000",
           "count": "12",
+          "is_closed": "0",
           "comment": "Commentaire fictif"
         }
       },
@@ -699,6 +710,8 @@
         "data": {
           "fk_client_id": "2026542",
           "fk_adresse_id": "3982858",
+          "fk_status_id": "6950",
+          "fk_type_id": "6908",
           "titre": "Entretien annuel",
           "code": "REF1234",
           "date_start": "2024-01-01",
@@ -706,6 +719,7 @@
           "minute": "3600",
           "budget": "4000",
           "count": "12",
+          "is_closed": "0",
           "comment": "Commentaire fictif"
         }
       },
@@ -723,6 +737,176 @@
       "description": "Il est possible de supprimer un contrat. Il est nécessaire de compléter le champ id pour spécifier l'élément qui doit être supprimé.",
       "sample": {
         "id": "375222"
+      },
+      "verified_live": false,
+      "note": "Probably archives rather than erases (read_all describes archived items as is_actif=0, \"cf. supprimés\"). Inferred from the docs, unverified."
+    },
+    {
+      "id": "contrat_status/create",
+      "entity": "contrat_status",
+      "action": "create",
+      "kind": "create",
+      "group": "ContratStatut",
+      "name": "ContratStatut CREATE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#8b8200c7-6723-4bc7-bb0c-e27ddea144bc",
+      "description": "Il est possible d'ajouter un statut de contrat sur Organilog en suivant le descriptif de cette API.",
+      "sample": {
+        "data": {
+          "nom": "En cours",
+          "comment": "Commentaire fictif"
+        }
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_status/read_one",
+      "entity": "contrat_status",
+      "action": "read_one",
+      "kind": "read",
+      "group": "ContratStatut",
+      "name": "ContratStatut READ ONE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#d8c00345-061b-43f8-9898-97efadf42126",
+      "description": "Permet de lire les informations d'un statut de contrat.\nL'identifiant uniquement ( id ) doit être envoyé. Ou à défaut, le n° de l'élément dans le compte via le paramètre code_id .",
+      "sample": {
+        "id": "12898"
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_status/read_all",
+      "entity": "contrat_status",
+      "action": "read_all",
+      "kind": "read",
+      "group": "ContratStatut",
+      "name": "ContratStatut READ ALL",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#a0a4064b-0109-4acc-8a24-efb1bd8dde9a",
+      "description": "Permet de chercher les éléments par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir tous les résultats.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
+      "sample": {
+        "last_datetime": "2022-02-10 12:00",
+        "page_nbr": "1",
+        "order_by": "id",
+        "order_sort": "desc"
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_status/update",
+      "entity": "contrat_status",
+      "action": "update",
+      "kind": "update",
+      "group": "ContratStatut",
+      "name": "ContratStatut UPDATE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#10f5df03-e98c-4ddc-82fa-b07afdbabf4e",
+      "description": "Il est possible de modifier un statut de contrat. Il est nécessaire de compléter le champ id pour spécifier l'élément qui doit être modifié.",
+      "sample": {
+        "id": "12898",
+        "data": {
+          "nom": "En cours",
+          "comment": "Commentaire fictif"
+        }
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_status/delete",
+      "entity": "contrat_status",
+      "action": "delete",
+      "kind": "delete",
+      "group": "ContratStatut",
+      "name": "ContratStatut DELETE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#29a65d3e-bdec-40f0-ac2a-60e7a66b24e7",
+      "description": "Il est possible de supprimer un statut d'un contrat. Il est nécessaire de compléter le champ id pour spécifier l'élément qui doit être supprimé.",
+      "sample": {
+        "id": "12898"
+      },
+      "verified_live": false,
+      "note": "Probably archives rather than erases (read_all describes archived items as is_actif=0, \"cf. supprimés\"). Inferred from the docs, unverified."
+    },
+    {
+      "id": "contrat_type/create",
+      "entity": "contrat_type",
+      "action": "create",
+      "kind": "create",
+      "group": "ContratTypes",
+      "name": "ContratType CREATE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#f01bcd4b-056b-405f-96c8-4dc49f596f41",
+      "description": "Il est possible d'ajouter un type de contrat sur Organilog en suivant le descriptif de cette API.",
+      "sample": {
+        "data": {
+          "nom": "Mensuel",
+          "comment": "Commentaire fictif"
+        }
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_type/read_one",
+      "entity": "contrat_type",
+      "action": "read_one",
+      "kind": "read",
+      "group": "ContratTypes",
+      "name": "ContratType READ ONE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#aa045d6b-cb25-40e3-9891-884e9c620fa2",
+      "description": "Permet de lire les informations d'un type de contrat.\nL'identifiant uniquement ( id ) du client doit être envoyé. Ou à défaut, le n° de l'élément dans le compte via le paramètre code_id .",
+      "sample": {
+        "id": "8149"
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_type/read_all",
+      "entity": "contrat_type",
+      "action": "read_all",
+      "kind": "read",
+      "group": "ContratTypes",
+      "name": "ContratType READ ALL",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#b2f9cb20-a8fd-4ffb-a6a1-e0eedb864eff",
+      "description": "Permet de chercher les éléments par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir tous les résultats.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).",
+      "sample": {
+        "last_datetime": "2022-02-10 12:00",
+        "page_nbr": "1",
+        "order_by": "id",
+        "order_sort": "desc"
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_type/update",
+      "entity": "contrat_type",
+      "action": "update",
+      "kind": "update",
+      "group": "ContratTypes",
+      "name": "ContratType UPDATE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#e9200ad7-11df-4212-b8c9-cf522a4c20bc",
+      "description": "Il est possible de modifier un type de contrat. Il est nécessaire de compléter le champ id pour spécifier l'élément qui doit être modifié.",
+      "sample": {
+        "id": "8149",
+        "data": {
+          "nom": "Annuel",
+          "comment": "Commentaire fictif"
+        }
+      },
+      "verified_live": false,
+      "note": null
+    },
+    {
+      "id": "contrat_type/delete",
+      "entity": "contrat_type",
+      "action": "delete",
+      "kind": "delete",
+      "group": "ContratTypes",
+      "name": "ContratType DELETE",
+      "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#affff55b-fbc6-4700-86d4-f09347c6f1ab",
+      "description": "Il est possible de supprimer un type de contrat. Il est nécessaire de compléter le champ id pour spécifier l'élément qui doit être supprimé.",
+      "sample": {
+        "id": "8149"
       },
       "verified_live": false,
       "note": "Probably archives rather than erases (read_all describes archived items as is_actif=0, \"cf. supprimés\"). Inferred from the docs, unverified."
@@ -1000,13 +1184,14 @@
       "group": "Intervention",
       "name": "Intervention READ ONE",
       "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#915acc5f-79ad-4dbf-9a8a-8c6caa15f39c",
-      "description": "Permet de lire les informations d'une intervention.\nL'identifiant uniquement ( id ) du client doit être envoyé. Ou à défaut, le n° de l'élément dans le compte via le paramètre code_id .\nLe paramètre include_custom_fields permet d'obtenir la liste des champs personnalisés liés, incluant leur valeur.\nLe paramètre include_client permet d'obtenir les informations du client.\nLe paramètre include_address permet d'obtenir les informations de l'adresse.\nLe paramètre include_contact permet d'obtenir les informations du contact (si applicable).\nLe paramètre include_children permet d'obtenir la liste des potentielles interventions enfants (cf. dans le cas d'une intervention multi-intervenants).\nLe paramètre include_medias permet d'obtenir la liste des pièces jointes liées à cette intervention.\nLe paramètre include_report permet d'obtenir la liste des rapport PDF personnalisés disponibles pour cette intervention.\nLe paramètre include_cerfa15497 permet d'obtenir la liste des Cerfa 15497 (Fluides frigorigènes) disponibles pour cette intervention.\nLe paramètre include_public_page permet d'obtenir l'URL de la page publique de cette intervention.",
+      "description": "Permet de lire les informations d'une intervention.\nL'identifiant uniquement ( id ) du client doit être envoyé. Ou à défaut, le n° de l'élément dans le compte via le paramètre code_id .\nLe paramètre include_custom_fields permet d'obtenir la liste des champs personnalisés liés, incluant leur valeur.\nLe paramètre include_client permet d'obtenir les informations du client.\nLe paramètre include_address permet d'obtenir les informations de l'adresse.\nLe paramètre include_contact permet d'obtenir les informations du contact (si applicable).\nLe paramètre include_contrat permet d'obtenir les informations du contrat (si applicable).\nLe paramètre include_children permet d'obtenir la liste des potentielles interventions enfants (cf. dans le cas d'une intervention multi-intervenants).\nLe paramètre include_medias permet d'obtenir la liste des pièces jointes liées à cette intervention.\nLe paramètre include_report permet d'obtenir la liste des rapport PDF personnalisés disponibles pour cette intervention.\nLe paramètre include_cerfa15497 permet d'obtenir la liste des Cerfa 15497 (Fluides frigorigènes) disponibles pour cette intervention.\nLe paramètre include_public_page permet d'obtenir l'URL de la page publique de cette intervention.",
       "sample": {
         "id": "34629761",
         "include_custom_fields": "0",
         "include_client": "1",
         "include_address": "1",
         "include_contact": "1",
+        "include_contrat": "0",
         "include_children": "1",
         "include_medias": "1",
         "include_report": "0",
@@ -1024,7 +1209,7 @@
       "group": "Intervention",
       "name": "Intervention READ ALL",
       "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#ecffa661-66e7-46ae-b5e5-d058cd1ac0cb",
-      "description": "Permet de chercher les interventions par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir toutes les interventions.\nLe paramètre fk_group_id est facultatif et permet de filtrer les interventions liés à un groupe d'interventions.\nLe paramètre title est facultatif et permet de filtrer les interventions selon le contenu textuel du titre.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).\nLe paramètre fk_filiale_id (optionnel) permet de filtrer pour obtenir uniquement les éléments appartenant à une filiale (cf. un Type d'Activité).\nLe paramètre \" fk_client_id \" (optionnel) permet de retourner uniquement les éléments liés à l'ID d'un client.\nLe paramètre include_report permet d'obtenir la liste des rapport PDF personnalisés disponibles pour cette intervention.\nLe paramètre include_public_page permet d'obtenir l'URL de la page publique de cette intervention.",
+      "description": "Permet de chercher les interventions par groupe de 50 éléments. Une pagination est nécessaire, via le paramètre page_nbr , pour obtenir toutes les interventions.\nLe paramètre fk_group_id est facultatif et permet de filtrer les interventions liés à un groupe d'interventions.\nLe paramètre title est facultatif et permet de filtrer les interventions selon le contenu textuel du titre.\nL'ordre des éléments peut être trié avec order_by soit par ordre d'ajout (valeur id ) soit par dernière modification (valeur last_update ).\nL'ordre ascendant ou descendant est défini par le paramètre order_sort (valeur asc ou desc ).\nLe paramètre \" last_datetime \" (format AAAA-MM-JJ HH:MM ou AAAA-MM-JJ HH:MM:SS) est facultatif. S'il est renseigné, seuls les éléments ajoutés ou modifiés après la date+heure indiqué, seront retournés.\nLe paramètre is_actif (optionnel) permet de filtrer pour obtenir les éléments actifs et/ou archivés. Il peut contenir 2 valeurs : \" 1 \" (valeur par défaut si non renseigné) pour obtenir uniquement les éléments actifs ou \" 0 \" pour obtenir les éléments archivés (cf. supprimés).\nLe paramètre fk_filiale_id (optionnel) permet de filtrer pour obtenir uniquement les éléments appartenant à une filiale (cf. un Type d'Activité).\nLe paramètre \" fk_client_id \" (optionnel) permet de retourner uniquement les éléments liés à l'ID d'un client.\nLe paramètre \" fk_contrat_id \" (optionnel) permet de retourner uniquement les éléments liés à l'ID d'un contrat.\nLe paramètre include_report permet d'obtenir la liste des rapport PDF personnalisés disponibles pour cette intervention.\nLe paramètre include_public_page permet d'obtenir l'URL de la page publique de cette intervention.",
       "sample": {
         "last_datetime": "2022-02-10 12:00",
         "page_nbr": "1",
@@ -2820,7 +3005,7 @@
       "group": "Custom Field",
       "name": "Custom Field CREATE (UPSERT)",
       "documentation_url": "https://documenter.getpostman.com/view/2071554/UzJFxK4j#1af07e8d-220d-4f05-96dc-9bbf8affd7c8",
-      "description": "Il est possible d'ajouter la valeur pour un champ personnalisé, en utilisant un principe de UPSERT (INSERT si aucune valeur n'existait jusqu'à présent, et UPDATE si une valeur existait déjà.\nPlusieurs valeurs peuvent être envoyée via le tableau \" rows \". Ce tableau contient les champs suivants :\nmodule : permet de définir le module concerné parmi : client , adresse , contact , equipement , intervention , intervention_group , issue , product et user\nfk_column_id : défini l'identifiant de l'élément (exemple : l'ID du contact)\nfk_field_id : défini le champ personnalisé qui nécessite une mise à jour\nvalue : nouvelle valeur du champ personnalisé pour cet élément.\nRemarque : la valeur pour un type \"liste\" ou \"choix multiple\" correspond à l'ID sélectionné au sein de la liste déroulante\nLa valeur de retour sera un tableau contenant les identifiants des champs personnalisés modifiés et l'information si ça à été un succès ou un échec.",
+      "description": "Il est possible d'ajouter la valeur pour un champ personnalisé, en utilisant un principe de UPSERT (INSERT si aucune valeur n'existait jusqu'à présent, et UPDATE si une valeur existait déjà.\nPlusieurs valeurs peuvent être envoyée via le tableau \" rows \". Ce tableau contient les champs suivants :\nmodule : permet de définir le module concerné parmi : client , adresse , contact , equipement , intervention , intervention_group , issue , product , quote et user\nfk_column_id : défini l'identifiant de l'élément (exemple : l'ID du contact)\nfk_field_id : défini le champ personnalisé qui nécessite une mise à jour\nvalue : nouvelle valeur du champ personnalisé pour cet élément.\nRemarque : la valeur pour un type \"liste\" ou \"choix multiple\" correspond à l'ID sélectionné au sein de la liste déroulante\nLa valeur de retour sera un tableau contenant les identifiants des champs personnalisés modifiés et l'information si ça à été un succès ou un échec.\nRemarque : la modification d'un champ personnalisé associé à un devis ( quote ) verrouillé à 100% n'est pas autorisé.",
       "sample": {
         "data": {
           "rows": [
@@ -2880,6 +3065,12 @@
             },
             {
               "module": "product",
+              "fk_column_id": "2225370",
+              "fk_field_id": "20716",
+              "value": "Exemple de valeur"
+            },
+            {
+              "module": "quote",
               "fk_column_id": "2225370",
               "fk_field_id": "20716",
               "value": "Exemple de valeur"
