@@ -194,12 +194,27 @@ The **catalog-sync** artifact is retained for 30 days and contains:
 - `report.json`: detailed before/after values for changed fields.
 - `catalog.candidate.json`: a proposed catalog, only when differences were found.
 
-The run succeeds when current, fails with exit 1 when changes need review, and
-fails with exit 2 when the check cannot determine sync status (download/format
-failure, empty collection, or an action requiring permission classification).
-Failures also retain the report. An unsupported action must be classified in the
-builder before a candidate can be generated. Report states describe published
-coverage, not live endpoint availability.
+On a difference, the workflow opens or updates one pull request from
+`automation/catalog-sync` to the default branch. The bot owns this branch.
+Keep manual edits on a separate branch. The PR contains only `data/catalog.json`
+and highlights new write routes. The artifact includes `pull-request.md` when
+a proposal is prepared. An identical pending proposal keeps its existing commit
+and reviews. If the catalog is current, the workflow makes no changes. For a
+report only, clear **Open or update the catalog PR** when starting a manual run.
+
+In **Settings → Actions → General → Workflow permissions**, enable **Allow
+GitHub Actions to create and approve pull requests**. Keep the default token
+read-only. Only the publishing job requests write access to contents and pull
+requests. It checks the base catalog still matches the comparison, applies the
+exact candidate from that run and runs the offline catalog tests. Review the
+diff and permissions before merging. Select **Approve workflows to run** if
+GitHub asks for approval to start CI on the bot PR. The workflow never approves,
+merges or deploys a proposal.
+
+A failed download, invalid collection or unclassified action fails the workflow
+without publishing a candidate. Publication failures also fail the run. The
+comparison report remains available when generated. This check covers published
+routes and documentation. Live availability is checked separately.
 
 Run the same check locally without any Organilog credentials:
 
@@ -211,13 +226,11 @@ node bin/check-catalog.mjs --collection collection.json
 node bin/check-catalog.mjs --report-dir backup/catalog-sync
 ```
 
-Local reports default to gitignored `backup/catalog-sync/`. Review the report and
-candidate, regenerate using `node bin/build-catalog.mjs`, inspect the diff, and
-run the offline checks before opening a PR. Neither the command nor workflow
-updates the bundled catalog, opens a PR, or deploys changes. The workflow has
-read-only repository permissions and requires no account secrets. It is separate
-from the required PR/release CI so an upstream documentation outage does not
-block normal development.
+Local reports default to gitignored `backup/catalog-sync/`. The CLI returns
+0 for a matching catalog, 1 for differences and 2 for an unsuccessful check.
+It never updates the bundled catalog or opens a PR. The workflow treats a
+confirmed difference as a proposal. It runs separately from required PR and
+release CI so a documentation outage does not block normal development.
 
 ### Audit a deployed gateway
 

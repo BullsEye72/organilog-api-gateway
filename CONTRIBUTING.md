@@ -78,8 +78,9 @@ See the [CI and release guide](docs/development.md#ci-and-releases) for packagin
 and release instructions.
 
 Maintainers can use **Actions → Catalog sync → Run workflow** to compare the
-bundled catalog with Organilog's latest public collection. A weekly scheduled
-check also produces a timestamped summary and a downloadable change report.
+bundled catalog with Organilog's latest public collection. Weekly and manual
+checks open or update a single catalog PR when changes are detected. Disable
+the proposal option on a manual run to generate only the comparison report.
 See the [catalog sync guide](docs/development.md#maintainer-catalog-sync) for
 local checks and reviewing proposed updates. This requires no Organilog key.
 

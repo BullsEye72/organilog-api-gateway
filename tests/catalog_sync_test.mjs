@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { buildCatalog } from "../bin/build-catalog.mjs";
 import { compareCatalogs, renderReport } from "../bin/check-catalog.mjs";
+import { prepareProposal } from "../.github/scripts/prepare-catalog-pr.mjs";
 
 const request = action => ({ name: action, request: {
   method: "POST", url: `https://sync.organilog.com/api/v3/client/${action}.php`,
@@ -32,6 +33,20 @@ assert.deepEqual(drift.removed, ["client/read_all"]);
 assert.deepEqual(drift.changed[0].changes.map(c => c.field), ["description", "sample"]);
 assert.equal(drift.changed[0].changes[1].before.data.title, "Example");
 assert.equal(drift.changed[0].changes[1].after.data.title, "Changed example");
+const runUrl = "https://example.org/run/123";
+const proposal = prepareProposal(current, candidate, null, runUrl);
+assert.match(proposal, /Added .*client\/search/);
+assert.match(proposal, /Removed .*client\/read_all/);
+assert.match(proposal, /Changed .*client\/update/);
+assert.match(proposal, /New write routes \(0\)/);
+assert.ok(proposal.includes(runUrl));
+assert.ok(!proposal.includes("Changed example"), "PR body omits sample values");
+assert.equal(prepareProposal(current, candidate, { ...candidate, generated_at: "later",
+  endpoints: [...candidate.endpoints].reverse() }, runUrl), null, "Identical PR keeps its commit");
+const newer = buildCatalog({ item: [...updatedCollection.item, request("delete")] });
+assert.match(prepareProposal(current, newer, candidate, runUrl), /New write routes \(1\).*client\/delete/);
+assert.throws(() => prepareProposal(current, reordered, null, runUrl), /changed catalog/);
+
 const permissions = structuredClone(current);
 permissions.endpoints[1].kind = "read";
 assert.equal(compareCatalogs(permissions, current).changed[0].changes[0].field, "kind");
