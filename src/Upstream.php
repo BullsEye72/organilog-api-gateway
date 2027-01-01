@@ -12,7 +12,8 @@ final class Upstream
     public int $calls = 0;
     private readonly UpstreamHealth $health;
 
-    public function __construct(private readonly array $settings, ?UpstreamHealth $health = null)
+    /** $caller is recorded when one of its calls starts a cooldown. */
+    public function __construct(private readonly array $settings, ?UpstreamHealth $health = null, private readonly ?Principal $caller = null)
     {
         $this->health = $health ?? new UpstreamHealth($settings);
     }
@@ -64,7 +65,7 @@ final class Upstream
                 && (!$validJson || !is_array($decoded));
             $this->health->record($generation, $status, $raw === false,
                 (int) round((microtime(true) - $started) * 1000),
-                in_array($status, [429, 503], true) ? $retryAfter : 0, $invalidResponse);
+                in_array($status, [429, 503], true) ? $retryAfter : 0, $invalidResponse, $this->caller);
 
             if ($invalidResponse) {
                 $health = $this->health->snapshot();

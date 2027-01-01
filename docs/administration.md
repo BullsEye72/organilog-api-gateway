@@ -160,6 +160,33 @@ instance's observations; it is not a global service monitor or proof of account
 access. After five minutes without a request, old healthy/degraded observations
 become unknown.
 
+The status response includes `calls_today` (since midnight in the PHP timezone)
+and `calls_last_minute` (the trailing 60 seconds). Both count HTTP responses
+observed by this gateway, including errors. Traffic from other clients using
+the same Organilog account and attempts without an HTTP response are invisible
+to these counters. Treat the displayed quota as an estimate.
+
+`last_cooldown` records the most recent pause, its original retry time, cause,
+HTTP status and observed call count at the start. Failed recovery probes keep
+that original event. Use `retry_after` for the current delay. The console shows
+the event for 24 hours. Only admins receive `key_name`. The key on the triggering
+request may be unrelated to the cause of the outage.
+
+In **Keys**, **This min / limit** compares accepted requests in the current
+clock minute to the rate limit. **Last 5 min** shows audited requests, local
+rate-limit rejections and upstream attempts. **Busiest** marks all tool keys tied
+for the highest positive upstream count. Verification reads and retries can
+produce multiple attempts per request, including attempts that get no response.
+The table refreshes every 10 seconds while visible and idle.
+
+`GET /v1/admin/keys` returns `usage.this_minute` and `usage.recent` with
+`requests`, `rate_limited` and `upstream_calls` over `recent_seconds` (300).
+The same fields appear in `admin_usage`. Recent totals use the stable `key_id`
+in new audit entries, so renames and duplicate names are safe. Allow five minutes
+after upgrading for the window to fill. Missing log entries and very busy logs
+can undercount activity. The reader scans up to 8 MB from the end of each
+relevant monthly file and skips entries over 256 KiB. Keep these logs private.
+
 Two availability failures within 60 seconds pause further upstream requests for
 60 seconds by default. Connection failures, HTTP 5xx replies, and successful HTTP
 responses containing invalid JSON, HTML, or scalars count as failures. HTTP 429

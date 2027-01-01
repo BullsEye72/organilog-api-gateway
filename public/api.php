@@ -74,6 +74,7 @@ function require_admin(Principal $principal): void
 $method = $_SERVER['REQUEST_METHOD'];
 $path = trim(preg_replace('#^/v1#', '', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)), '/');
 $principal = null;
+$upstream = null;
 $audit = ['method' => $method, 'route' => $path];
 
 try {
@@ -92,7 +93,7 @@ try {
             throw new ApiError(405, 'method_not_allowed', 'Use GET for /v1/status.');
         }
         // Polling reads local state and never consumes upstream traffic or the tool's budget.
-        respond(200, ['ok' => true, 'upstream' => (new UpstreamHealth($config['organilog']))->snapshot()]);
+        respond(200, ['ok' => true, 'upstream' => (new UpstreamHealth($config['organilog']))->snapshot($principal->isAdmin)]);
     }
     if ($path === 'updates' || $path === 'admin/updates/check') {
         $force = $path === 'admin/updates/check';
@@ -104,8 +105,9 @@ try {
         $updates = (new UpdateCheck($config['check_for_updates']))->check($catalog, $force);
         respond(200, ['ok' => true, 'updates' => $updates]);
     }
-    $usage->hit($principal);
     $audit['key'] = $principal->name;
+    $audit['key_id'] = $principal->id;
+    $usage->hit($principal);
 
     // --- catalog -------------------------------------------------------------
     if ($path === 'catalog' && $method === 'GET') {
@@ -136,8 +138,11 @@ try {
         $rotate = isset($m[2]);
 
         if ($id === null && $method === 'GET') {
-            $list = array_map(fn (array $k) => $k + ['usage' => $usage->of($k['id'])], $keys->all());
-            respond(200, ['ok' => true, 'keys' => $list, 'admin_usage' => $usage->of('admin')]);
+            $recent = AuditLog::recent();
+            $withRecent = fn (string $id) => $usage->of($id) + ['recent' => $recent[$id] ?? AuditLog::NO_ACTIVITY];
+            $list = array_map(fn (array $k) => $k + ['usage' => $withRecent($k['id'])], $keys->all());
+            respond(200, ['ok' => true, 'keys' => $list, 'admin_usage' => $withRecent('admin'),
+                'recent_seconds' => AuditLog::RECENT_SECONDS]);
         }
         if ($id === null && $method === 'POST') {
             [$secret, $record] = $keys->create(json_body());
@@ -181,7 +186,8 @@ try {
     unset($payload['normalize']);
 
     $config['organilog']['base_url'] ??= 'https://sync.organilog.com/api/v3';
-    $proxy = new Proxy($config, $catalog, new Upstream($config['organilog']));
+    $upstream = new Upstream($config['organilog'], caller: $principal);
+    $proxy = new Proxy($config, $catalog, $upstream);
     [$status, $body] = $proxy->handle($principal, $path, $payload, $normalize);
     $health = (new UpstreamHealth($config['organilog']))->snapshot();
     if (!$body['ok'] && $health['retry_after'] > 0) {
@@ -208,7 +214,9 @@ try {
     if (isset($e->details['retry_after'])) {
         header('Retry-After: ' . (int) $e->details['retry_after']);
     }
-    AuditLog::write($audit + ['key' => $principal?->name, 'status' => $e->status, 'error' => $e->errorCode]);
+    // A connection failure or invalid response still made Organilog calls; count them per key.
+    AuditLog::write($audit + ['key' => $principal?->name, 'status' => $e->status, 'error' => $e->errorCode]
+        + ($upstream !== null ? ['upstream_calls' => $upstream->calls] : []));
     respond($e->status, ['ok' => false, 'error' => ['code' => $e->errorCode, 'message' => $e->getMessage()] + $e->details]);
 } catch (Throwable $e) {
     error_log('organilog-api: ' . $e);
