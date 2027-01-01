@@ -90,7 +90,7 @@ export function renderReport(report) {
       }
       for (const change of report.metadata) lines.push(`| Metadata | ${plain(change.field)} | See report.json |`);
       lines.push("", "Download the catalog-sync artifact for report.json (before/after values) and catalog.candidate.json.", "",
-        "Review changes, then regenerate with node bin/build-catalog.mjs and run the offline checks before submitting a PR.");
+        "Review changes and permission classifications before merging a catalog update.");
     }
   }
   lines.push("", "This checks published API coverage. Live endpoint health is checked separately. The bundled catalog was not modified.", "");
