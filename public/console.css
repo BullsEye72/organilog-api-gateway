@@ -48,6 +48,25 @@
 .brand { display: flex; align-items: center; gap: 10px; }
 #brand-logo { max-width: 140px; max-height: 38px; object-fit: contain; }
 .upstream-health { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 9px 16px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 13px; }
+/* Release information stays accessible after the local banner is dismissed. */
+.upstream-health { align-items: center; }
+#update-version { margin-left: auto; padding: 2px 8px; font-size: 12px; }
+#update-version.available::before { content: ""; display: inline-block; width: 7px; height: 7px; background: var(--accent); border-radius: 50%; margin-right: 6px; }
+#update-notice {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  padding: 10px 16px; gap: 8px 20px; border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel)); box-shadow: inset 4px 0 var(--accent);
+}
+#update-summary, #update-time { font-size: 13px; margin-top: 3px; }
+.update-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#update-dialog { padding: 20px; max-height: 85vh; line-height: 1.5; }
+#update-dialog a { color: var(--accent); text-underline-offset: 3px; }
+#update-dialog .update-actions { gap: 12px; }
+#update-check { margin-left: auto; }
+#update-routes { max-height: 40vh; overflow-y: auto; }
+#update-routes h3 { font-size: 14px; margin: 10px 0 4px; }
+#update-routes ul { list-style: none; padding: 0; margin: 0; }
+#update-routes li { padding: 4px 8px; background: var(--code-bg); border-bottom: 1px solid var(--panel); overflow-wrap: anywhere; }
 .upstream-health[data-state="healthy"] strong { color: var(--read); }
 .upstream-health[data-state="degraded"] strong,
 .upstream-health[data-state="recovering"] strong,

@@ -21,6 +21,10 @@ return [
     // Only the hash lives here; the key itself goes in your password manager.
     'admin_key_sha256' => '',
 
+    // The authenticated console checks the public GitHub release manifest once a day.
+    // Verification requires PHP Sodium. Set false to disable automatic and manual checks.
+    'check_for_updates' => true,
+
     // Server-wide write switch. While false, create/update/delete are refused for every key,
     // whatever its permissions say.
     'allow_writes' => false,

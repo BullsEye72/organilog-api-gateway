@@ -17,6 +17,7 @@ const state = {
   health: null,
   healthReceivedAt: 0,
   healthError: false,
+  checking: false,
 };
 
 // --- storage (may throw in private mode; the console still works without it) ----------
@@ -94,7 +95,12 @@ async function connect(key) {
   state.health = null;
   state.healthError = false;
   state.key = key;
+  state.info = null;
+  state.checking = false;
+  if ($("#update-dialog").open) $("#update-dialog").close();
+  renderUpdates();
   const res = await api("GET", "/v1/catalog");
+  if (state.key !== key) return;
   if (!res.ok) {
     state.key = null;
     renderUpstreamStatus();
@@ -115,6 +121,109 @@ async function connect(key) {
   renderEndpointList();
   showTab(location.hash.slice(1) || "console");
   loadUpstreamStatus();
+  renderUpdates();
+  checkUpdates();
+}
+
+// --- release notices (authenticated users only) -----------------------------------------
+const project = "https://github.com/BullsEye72/organilog-api-gateway";
+const dismissalKey = "olk-dismissed-release";
+
+function updateSummary(diff) {
+  if (!diff) return "";
+  return [
+    `${diff.installed_count} → ${diff.latest_count} routes`,
+    diff.added.length && `${diff.added.length} added`,
+    diff.changed.length && `${diff.changed.length} modified`,
+    diff.removed.length && `${diff.removed.length} removed`,
+    diff.metadata_changed && "Catalog metadata updated",
+  ].filter(Boolean).join(" · ");
+}
+
+function renderUpdates() {
+  const update = state.info?.updates;
+  const version = $("#update-version");
+  const notice = $("#update-notice");
+  notice.hidden = true;
+  version.hidden = !state.key || !update;
+  if (version.hidden) return;
+  const admin = state.info.key.is_admin;
+  const { installed_version: installed, latest_version: latest, catalog_update: diff } = update;
+  const available = update.status === "available";
+  const label = installed ? `Gateway ${installed}` : "Development build";
+  version.textContent = label;
+  version.title = available ? "View available updates" : "View release information";
+  version.classList.toggle("available", available);
+  const title = diff ? "Route catalog update available" : "Gateway update available";
+  const summary = updateSummary(diff);
+  if (available) {
+    $("#update-title").textContent = diff ? `${title} in ${latest}` : `Gateway ${latest} available`;
+    $("#update-summary").textContent = summary || `Installed version ${installed}`;
+    notice.hidden = store.get("localStorage", dismissalKey, null) === latest;
+  }
+
+  const statuses = {
+    unchecked: "Updates have not been checked yet.",
+    unavailable: "Could not check for updates. The gateway is still available.",
+    disabled: "Update checks are disabled on this server.",
+    current: "Your gateway is up to date.",
+    development: "This build has no release version to compare.",
+    available: title + ".",
+  };
+  $("#update-state").textContent = state.checking ? "Checking for updates…" : statuses[update.status];
+  $("#update-time").textContent = [
+    label, latest && `Latest release ${latest}`, update.checked_at && `Last check ${ago(update.checked_at)}`,
+  ].filter(Boolean).join(" · ");
+  const routes = $("#update-routes");
+  routes.replaceChildren();
+  if (available && diff) {
+    routes.append(el("strong", {}, summary));
+    for (const [heading, ids] of [["Added", diff.added], ["Modified", diff.changed], ["Removed", diff.removed]]) {
+      if (ids.length) routes.append(el("h3", {}, heading),
+        el("ul", {}, ids.map(id => el("li", {}, el("code", {}, id)))));
+    }
+  }
+  $("#update-guidance").textContent = !available ? "" : admin
+    ? "Review the release notes and back up your installation before upgrading."
+    : "Contact your administrator to update the gateway.";
+  $("#update-release").hidden = !latest;
+  $("#update-guide").hidden = !admin || !available;
+  if (latest) {
+    $("#update-release").href = `${project}/releases/tag/${encodeURIComponent(latest)}`;
+    $("#update-guide").href = `${project}/blob/${encodeURIComponent(latest)}/docs/administration.md#updating-an-existing-installation`;
+  }
+  $("#update-check").hidden = !admin || update.status === "disabled";
+  $("#update-check").disabled = !!state.checking;
+}
+
+async function checkUpdates(force = false, retry = true) {
+  const info = state.info;
+  if (!state.key || !info?.updates || state.checking || info.updates.status === "disabled") return;
+  if (force ? !info.key.is_admin : !info.updates.check_due) return;
+  state.checking = true;
+  renderUpdates();
+  try {
+    const res = force ? await api("POST", "/v1/admin/updates/check") : await api("GET", "/v1/updates");
+    if (state.info !== info) return;
+    if (!res.ok || !res.json?.updates) throw new Error("Update check failed");
+    info.updates = res.json.updates;
+    if (retry && info.updates.checking) {
+      setTimeout(() => { if (state.info === info) checkUpdates(false, false); }, 9000);
+    }
+  } catch {
+    if (state.info === info) toast("Could not check for updates.");
+  } finally {
+    if (state.info === info) {
+      state.checking = false;
+      renderUpdates();
+    }
+  }
+}
+
+function dismissUpdate() {
+  store.set("localStorage", dismissalKey, state.info.updates.latest_version);
+  $("#update-notice").hidden = true;
+  $("#update-version").focus();
 }
 
 // Reading status never contacts Organilog, even with several consoles open.
@@ -559,6 +668,11 @@ $("#key-form").addEventListener("submit", (e) => {
   if (key) connect(key);
 });
 $("#key-forget").addEventListener("click", forget);
+for (const selector of ["#update-version", "#update-view"]) {
+  $(selector).addEventListener("click", () => $("#update-dialog").showModal());
+}
+$("#update-dismiss").addEventListener("click", dismissUpdate);
+$("#update-check").addEventListener("click", () => checkUpdates(true));
 $("#tabs").addEventListener("click", (e) => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); });
 $("#filter").addEventListener("input", renderEndpointList);
 $("#only-allowed").addEventListener("change", renderEndpointList);
@@ -594,7 +708,7 @@ $("#body").addEventListener("keydown", (e) => {
   }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !$("#view-console").hidden && state.current) {
+  if (!$("#update-dialog").open && e.key === "Enter" && (e.ctrlKey || e.metaKey) && !$("#view-console").hidden && state.current) {
     e.preventDefault();
     send();
   }

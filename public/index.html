@@ -21,7 +21,35 @@
 <div id="upstream-health" class="upstream-health" hidden>
   <strong id="upstream-label" role="status" aria-live="polite">Organilog: status unknown</strong>
   <span id="upstream-detail" class="muted"></span>
+  <button type="button" class="ghost" id="update-version" aria-haspopup="dialog" hidden></button>
 </div>
+
+<aside id="update-notice" hidden aria-label="Available updates">
+  <div role="status">
+    <strong id="update-title"></strong>
+    <div id="update-summary"></div>
+  </div>
+  <div class="update-actions">
+    <button id="update-view" aria-haspopup="dialog">View changes</button>
+    <button class="ghost" id="update-dismiss">Dismiss</button>
+  </div>
+</aside>
+
+<dialog id="update-dialog" aria-labelledby="update-heading">
+  <form method="dialog" class="section-head">
+    <h2 id="update-heading">Gateway updates</h2>
+    <button class="ghost" aria-label="Close update details">Close</button>
+  </form>
+  <div id="update-state" role="status"></div>
+  <p class="muted" id="update-time"></p>
+  <div id="update-routes"></div>
+  <p id="update-guidance"></p>
+  <div class="update-actions">
+    <a id="update-release" target="_blank" rel="noopener noreferrer" hidden>Release notes ↗</a>
+    <a id="update-guide" target="_blank" rel="noopener noreferrer" hidden>Update instructions ↗</a>
+    <button id="update-check" hidden>Check for updates</button>
+  </div>
+</dialog>
 
 <nav class="tabs" id="tabs" hidden>
   <button data-tab="console" class="active">Console</button>

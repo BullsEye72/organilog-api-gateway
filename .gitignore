@@ -10,6 +10,7 @@
 !.env.example
 /config.php.*
 *.pem
+*.dpapi
 *.key
 .DS_Store
 Thumbs.db

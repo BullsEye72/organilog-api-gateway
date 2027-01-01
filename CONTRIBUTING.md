@@ -41,7 +41,7 @@ you deliberately need them in an account you are authorized to use.
   development guide and review the generated diff. Do not edit the catalog merely
   to include your account's responses.
 
-Run the offline PHP suite with the required PHP extensions, `proc_open`, and an
+Run the offline PHP suite with the required extensions, Sodium, `proc_open`, and an
 available loopback port:
 
 ```sh
@@ -53,6 +53,7 @@ Run the browser console checks with Node.js, without installing packages:
 ```sh
 node tests/console_status_test.js
 node tests/console_requests_test.js
+node tests/console_updates_test.js
 node tests/catalog_test.mjs
 node tests/catalog_sync_test.mjs
 ```
@@ -65,7 +66,7 @@ docker compose --profile test run --rm test
 docker compose --profile test run --rm apache-test
 ```
 
-The Docker commands cover the PHP checks; run the two Node.js checks separately
+The Docker commands cover the PHP checks; run the Node.js checks separately
 for console changes. The offline suites use disposable fixtures and do not need
 live Organilog credentials. If you cannot run a relevant check, say so in your PR
 and explain what you verified instead.

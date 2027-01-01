@@ -29,10 +29,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Packaging a release needs the annotated tag and its manifest signature.
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php }}
-          extensions: curl, mbstring, json, session
+          extensions: curl, mbstring, json, session, zip, sodium
           coverage: none
           tools: none
       - name: Check PHP syntax
@@ -53,6 +55,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.sha256
+            dist/organilog-updates.json
           if-no-files-found: error
           retention-days: 7
 
@@ -70,6 +73,7 @@ jobs:
           package-manager-cache: false
       - run: node tests/console_status_test.js
       - run: node tests/console_requests_test.js
+      - run: node tests/console_updates_test.js
       - run: node tests/catalog_test.mjs
       - run: node tests/catalog_sync_test.mjs
 

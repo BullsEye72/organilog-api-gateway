@@ -116,12 +116,13 @@ tests/                Offline installation and API integration checks
 var/                  Private runtime state (gitignored)
 ```
 
-Run the offline checks with PHP and its required extensions:
+Run the offline checks with the required PHP extensions and Sodium.
 
 ```sh
 php tests/run.php
 node tests/console_status_test.js
 node tests/console_requests_test.js
+node tests/console_updates_test.js
 node tests/catalog_test.mjs
 node tests/catalog_sync_test.mjs
 ```
@@ -266,7 +267,7 @@ required. Enable GitHub Actions in the repository if it is disabled.
 
 The workflow checks PHP syntax on 8.1 and 8.4, builds an installable ZIP, and runs
 the offline PHP suite against its extracted application files. Tests are copied
-into that temporary installation solely for verification. Separate jobs run both
+into that temporary installation solely for verification. Separate jobs run the
 Node.js checks with Node 24 and build the Docker image to run the PHP and real
 Apache/HTTPS suites. All suites use disposable data and dummy credentials.
 
@@ -276,9 +277,9 @@ fails, is cancelled, or is skipped. Workflow actions are pinned to commit hashes
 Dependabot opens weekly grouped update PRs for them.
 
 To inspect a build, download **release-package** from its Actions run. It contains
-an installable ZIP and a SHA-256 checksum, retained for seven days. You can also
-build the last committed revision locally with Git, Bash, unzip, and sha256sum
-(available on Linux or Git Bash on Windows):
+an installable ZIP, a SHA-256 checksum and a release manifest, retained for
+seven days. To build locally, use Git, Bash, unzip, sha256sum and PHP 8.1+
+with the ZIP and Sodium extensions. ZIP is only needed for packaging.
 
 ```sh
 bash .github/scripts/package-release.sh dev
@@ -293,21 +294,45 @@ and both hidden `.htaccess` files, plus the CLI tools, catalog, hosting example,
 documentation, and license notices. Development documentation refers to tools
 available in the full source repository.
 
-To publish a stable release, merge the intended changes to `main`, check that CI
-passes, then tag that commit and push the tag. For example, from an up-to-date,
-clean checkout of `main`, replacing the version with the next release:
+### Sign and publish a stable release
 
-```sh
-git tag -a v1.0.0 -m "Release v1.0.0"
-git push origin v1.0.0
+Use the trusted Windows signing PC with Git, Windows PowerShell, and PHP 8.1+
+with `php_sodium.dll` in its `ext` directory. Review the checkout, especially
+the signing helpers and PHP files, before running them under the signing account.
+Start from a clean, up-to-date `main` after CI passes. Substitute the next unused
+version for the example below. Run the push separately after inspecting the tag.
+
+```powershell
+.\.github\scripts\New-ReleaseTag.ps1 -CheckKey
+.\.github\scripts\New-ReleaseTag.ps1 -Version v1.1.0
+git show --no-patch v1.1.0
 ```
 
-Tags must use `vMAJOR.MINOR.PATCH`; other `v*` tags fail packaging. The
-[release workflow](../.github/workflows/release.yml) reruns the complete CI workflow
-on the tagged commit. Only after every check succeeds does it publish a GitHub
-Release with generated notes, the tested ZIP, and its checksum. Publishing uses
-the built-in `GITHUB_TOKEN`; only that job has `contents: write` permission. Create
-a new version tag for subsequent releases rather than moving an existing tag.
+```powershell
+git push origin refs/tags/v1.1.0
+```
+
+The local helper signs the repository identity, commit, version and catalog
+fingerprints with Ed25519. The annotated tag carries the signature. The
+[release workflow](../.github/workflows/release.yml) rebuilds the payload from
+the archived catalog and verifies it against the public key in the ZIP. Missing,
+invalid and mismatched signatures fail packaging. The CI jobs never hold a
+private signing key. Development builds are unsigned and cannot supply notices.
+
+The publish job uses the built-in `GITHUB_TOKEN` to attach the tested ZIP,
+its checksum and `organilog-updates.json` before publishing. Keep GitHub
+[release immutability](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
+enabled. Always use a new version tag. The ZIP embeds `data/VERSION` and
+`data/manifest-signing.pub`. The [update checker](administration.md#release-and-route-notices)
+compares fingerprints locally, ignoring object key order and generation time.
+
+The signing seed is encrypted with Windows DPAPI for the signing user in
+`%LOCALAPPDATA%\OrganilogGateway\manifest-seed.dpapi`. Protect that user profile
+and its recovery material. A copy of the encrypted file alone is insufficient
+on a different machine. Losing access requires a trusted manual upgrade to
+distribute a new public key. Never send the seed to GitHub or bundle it in a
+release. `-InitializeKey` is a one-time bootstrap for a new project with no
+existing key. It refuses to overwrite either key.
 
 Deployment stays manual: use the release ZIP with the
 [installation guide](../README.md) or the

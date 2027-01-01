@@ -195,7 +195,63 @@ verification read fails, the proxy keeps the update result and reports
 `meta.write_outcome: acknowledged` with verification `unknown`. A failed or
 unconfirmed restoration still reports field loss.
 
+## Release and route notices
+
+All authenticated console users can select the version button to see release
+notes and the routes added, modified or removed in a newer release. **Dismiss**
+hides the banner for that release in this browser. The button stays available.
+Only administrators can force a refresh with **Check for updates**. Installation
+is always manual. Review changes to write permissions before deploying a release.
+
+On connection, the console asks the gateway to refresh a shared cache when
+the last attempt is at least 24 hours old. The server fetches the public
+`organilog-updates.json` asset from the latest GitHub release over HTTPS. This
+reveals the server's outbound IP to GitHub. No key, Organilog credentials,
+catalog contents or installed version are sent. The browser only contacts the
+gateway until you follow a link. To disable automatic and manual checks, add
+`'check_for_updates' => false,` at the top level of `config.php`. Checks default
+to enabled, including when upgrading an existing configuration.
+
+The gateway accepts only HTTPS requests to the project's release manifest on
+`github.com` and its release asset path on `release-assets.githubusercontent.com`.
+It verifies an Ed25519 signature with the bundled `data/manifest-signing.pub`
+before trusting a response or reading a cached notice. Enable PHP Sodium to use
+this feature. Missing Sodium, an unexpected redirect or an invalid signature
+leaves checks unavailable. Normal API calls continue to work.
+
+- `GET /v1/catalog` includes a cached `updates` object and never contacts GitHub.
+- `GET /v1/updates` returns the same object and refreshes it only when due.
+- `POST /v1/admin/updates/check` requires the admin key and bypasses the daily cache.
+
+The two check endpoints require a key and consume no Organilog calls or per-key
+budget. The cache lives in `var/updates.json`. A failed attempt reports
+`unavailable` and is cached for 24 hours. An administrator may retry earlier.
+`checked_at` records the last attempt and `check_due` indicates an expired or
+missing result. Concurrent requests may see `checking: true` during refresh.
+
+The `updates` object contains `installed_version`, `latest_version`,
+`gateway_update` and `catalog_update`. When the catalog changes, the latter
+contains `installed_count`, `latest_count`, route ID arrays `added`, `changed`
+and `removed`, and `metadata_changed`. Otherwise it is null. A null
+`gateway_update` means the versions could not be compared. Check `status`
+before interpreting these fields. It can be `unchecked`, `disabled`,
+`unavailable`, `current`, `available` or `development`.
+
+Use the installable ZIP to get a versioned gateway. Source checkouts without
+`data/VERSION` show **Development build** and can still compare route catalogs.
+Only published releases with a manifest are checked. A merged catalog PR alone
+does not notify installations.
+
 ## Updating an existing installation
+
+The manifest signature authenticates the notice and its source commit.
+Verify the downloaded ZIP separately against the immutable GitHub release
+before installing it. With GitHub CLI, substitute the actual tag and filename
+in this example.
+
+```sh
+gh release verify-asset v1.1.0 ./organilog-v1.1.0.zip -R BullsEye72/organilog-api-gateway
+```
 
 Deploy new source files while preserving the existing `config.php` and **all of
 `var/`**. Never overwrite runtime state with a local copy. Back up the instance

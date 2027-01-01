@@ -183,6 +183,8 @@ try {
     [$status, $data] = request($base, '/v1/issue/update', $admin, 'POST', ['id' => '123', 'data' => ['status' => '5']]);
     check($status === 403 && $data['error']['code'] === 'writes_disabled', 'Fresh installations must refuse upstream writes before contacting Organilog.');
 
+    require __DIR__ . '/update-checks.php';
+
     $beforeConfig = file_get_contents($root . '/config.php');
     $beforeKeys = file_get_contents($root . '/var/keys.json');
     [$exit, , $err] = cli($root);

@@ -27,7 +27,8 @@ jobs:
         with:
           name: release-package
           path: dist
-      - name: Verify checksum and publish release
+      # gh creates a draft, uploads every asset and publishes it as an immutable release.
+      - name: Publish verified release and signed manifest
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -39,4 +40,5 @@ jobs:
           gh release create "$RELEASE_TAG" \
             "organilog-${RELEASE_TAG}.zip" \
             "organilog-${RELEASE_TAG}.zip.sha256" \
+            organilog-updates.json \
             --verify-tag --generate-notes --title "$RELEASE_TAG"

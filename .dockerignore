@@ -9,6 +9,7 @@ config.php.*
 var
 backup
 *.pem
+*.dpapi
 *.key
 .idea
 .vscode
