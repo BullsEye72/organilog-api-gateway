@@ -22,7 +22,7 @@ return [
     'admin_key_sha256' => '',
 
     // The authenticated console checks the public GitHub release manifest once a day.
-    // Set false to disable all update checks, including manual checks.
+    // Verification requires PHP Sodium. Set false to disable automatic and manual checks.
     'check_for_updates' => true,
 
     // Server-wide write switch. While false, create/update/delete are refused for every key,

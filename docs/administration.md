@@ -212,6 +212,13 @@ gateway until you follow a link. To disable automatic and manual checks, add
 `'check_for_updates' => false,` at the top level of `config.php`. Checks default
 to enabled, including when upgrading an existing configuration.
 
+The gateway accepts only HTTPS requests to the project's release manifest on
+`github.com` and its release asset path on `release-assets.githubusercontent.com`.
+It verifies an Ed25519 signature with the bundled `data/manifest-signing.pub`
+before trusting a response or reading a cached notice. Enable PHP Sodium to use
+this feature. Missing Sodium, an unexpected redirect or an invalid signature
+leaves checks unavailable. Normal API calls continue to work.
+
 - `GET /v1/catalog` includes a cached `updates` object and never contacts GitHub.
 - `GET /v1/updates` returns the same object and refreshes it only when due.
 - `POST /v1/admin/updates/check` requires the admin key and bypasses the daily cache.
@@ -236,6 +243,15 @@ Only published releases with a manifest are checked. A merged catalog PR alone
 does not notify installations.
 
 ## Updating an existing installation
+
+The manifest signature authenticates the notice and its source commit.
+Verify the downloaded ZIP separately against the immutable GitHub release
+before installing it. With GitHub CLI, substitute the actual tag and filename
+in this example.
+
+```sh
+gh release verify-asset v1.1.0 ./organilog-v1.1.0.zip -R BullsEye72/organilog-api-gateway
+```
 
 Deploy new source files while preserving the existing `config.php` and **all of
 `var/`**. Never overwrite runtime state with a local copy. Back up the instance

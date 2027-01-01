@@ -18,7 +18,15 @@ git archive --format=zip --prefix=organilog/ --output="dist/$archive" HEAD -- \
     deploy/nginx.conf \
     README.md README.fr.md docs LICENSE NOTICE SECURITY.md CODE_OF_CONDUCT.md CONTRIBUTING.md
 
-php .github/scripts/release-manifest.php "dist/$archive" "$version" dist/organilog-updates.json
+commit=$(git rev-parse --verify HEAD)
+signature=''
+if [[ "$version" != dev ]]; then
+    tag="refs/tags/$version"
+    [[ "$(git rev-parse --verify "$tag^{commit}")" == "$commit" ]] || { echo 'Release tag must point to HEAD.' >&2; exit 1; }
+    signature=$(git for-each-ref --format='%(contents)' "$tag" | sed -n 's/^Organilog-Manifest-Signature: //p')
+    [[ "$signature" =~ ^[A-Za-z0-9+/]{86}==$ ]] || { echo 'Missing or invalid release signature.' >&2; exit 1; }
+fi
+php .github/scripts/release-manifest.php "dist/$archive" "$version" dist/organilog-updates.json "$commit" "$signature"
 unzip -t "dist/$archive"
 test "$(unzip -p "dist/$archive" organilog/data/VERSION)" = "$version"
 (

@@ -4,6 +4,9 @@ declare(strict_types=1);
 use Organilog\Catalog;
 use Organilog\ReleaseManifest;
 use Organilog\UpdateCheck;
+use Organilog\SignedManifest;
+
+require __DIR__ . '/release-download-checks.php';
 
 // Included by run.php while both admin and integration keys are available.
 [$status, $catalogReply] = request($base, '/v1/catalog', $key);
@@ -44,13 +47,29 @@ check(ReleaseManifest::compare('v2.0.0', $local, $manifest)['catalog_update'] ==
 check(ReleaseManifest::compare(null, $local, $manifest)['catalog_update']['added'] === ['demo/read_all'],
     'An unversioned checkout can still detect newer routes.');
 file_put_contents($versionFile, "v1.9.9\n");
-$fetches = 0;
-$download = static function () use (&$fetches, &$manifest): string {
-    $fetches++;
-    return json_encode($manifest, JSON_THROW_ON_ERROR);
+// Trust an ephemeral key only in the isolated HTTP fixture. Never alter the distributed key.
+$publicFile = $root . '/data/manifest-signing.pub';
+$pair = sodium_crypto_sign_keypair();
+$public = base64_encode(sodium_crypto_sign_publickey($pair));
+file_put_contents($publicFile, $public . "\n");
+$sign = static function (string $payload) use ($pair): string {
+    return SignedManifest::envelope($payload, base64_encode(sodium_crypto_sign_detached(
+        $payload, sodium_crypto_sign_secretkey($pair)
+    )));
 };
-$checker = new UpdateCheck(true, $cache, $versionFile, $download);
-$disabled = new UpdateCheck(false, $cache, $versionFile, $download);
+$payload = SignedManifest::payload('v1.10.0', str_repeat('a', 40), $reordered);
+$fixture = json_decode($payload, true);
+$fixture['manifest'] = $manifest;
+$payload = json_encode($fixture, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+$signed = $sign($payload);
+check(SignedManifest::verify($signed, $public) === $manifest, 'Verify an authentic signed payload.');
+$fetches = 0;
+$download = static function () use (&$fetches, $signed): string {
+    $fetches++;
+    return $signed;
+};
+$checker = new UpdateCheck(true, $cache, $versionFile, $download, $publicFile);
+$disabled = new UpdateCheck(false, $cache, $versionFile, $download, $publicFile);
 check($disabled->check($catalog, true)['status'] === 'disabled' && !$fetches, 'Disabled checks never connect.');
 $summary = $checker->check($catalog, false);
 check($summary['gateway_update'] && $summary['latest_version'] === 'v1.10.0'
@@ -76,11 +95,22 @@ file_put_contents($cache, '{broken');
 [$status, $reply] = request($base, '/v1/catalog', $key);
 check($status === 200 && $reply['updates']['status'] === 'unavailable', 'Corrupt update metadata cannot block the API.');
 check($checker->check($catalog, false)['status'] === 'available', 'Refresh repairs a corrupt cache.');
-foreach (['{', '{"schema":1}', str_repeat('x', ReleaseManifest::MAX_BYTES + 1),
-    json_encode(['version' => 'https://invalid.example'] + $manifest),
-    json_encode(['routes' => ['<html>' => hash('sha256', '')]] + $manifest)] as $bad) {
-    $broken = new UpdateCheck(true, $cache, $versionFile, static fn () => $bad);
-    check($broken->check($catalog, true)['status'] === 'unavailable', 'Reject invalid release data.');
+$changed = str_replace('v1.10.0', 'v1.11.0', $payload);
+$forged = SignedManifest::envelope($changed, json_decode($signed, true)['signature']);
+$other = sodium_crypto_sign_secretkey(sodium_crypto_sign_keypair());
+$wrongKey = SignedManifest::envelope($payload, base64_encode(sodium_crypto_sign_detached($payload, $other)));
+$record = json_decode(file_get_contents($cache), true);
+$record['signed'] = $forged;
+file_put_contents($cache, json_encode($record));
+check($checker->snapshot($catalog)['status'] === 'unavailable', 'Verify cached bytes before displaying any notice.');
+foreach (['{', '{"schema":1}', str_repeat('x', ReleaseManifest::MAX_BYTES + 1), json_encode($manifest),
+    $forged, $wrongKey, SignedManifest::envelope($payload, 'invalid'),
+    $sign(json_encode(['project' => 'different/project'] + $fixture)),
+    $sign(str_replace('v1.10.0', 'https://invalid.example', $payload)),
+    $sign(str_replace('demo/read_all', '<html>', $payload))] as $case => $bad) {
+    $broken = new UpdateCheck(true, $cache, $versionFile, static fn () => $bad, $publicFile);
+    check($broken->check($catalog, true)['status'] === 'unavailable', "Reject invalid or unsigned release data (case $case).");
+    check(json_decode(file_get_contents($cache), true)['signed'] === null, 'Never cache a rejected payload.');
 }
 $down = new UpdateCheck(true, $cache, $versionFile, static fn () => throw new RuntimeException('fixture outage'));
 check($down->check($catalog, true)['status'] === 'unavailable' && !$down->snapshot($catalog)['check_due'],

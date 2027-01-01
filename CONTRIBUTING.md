@@ -41,7 +41,7 @@ you deliberately need them in an account you are authorized to use.
   development guide and review the generated diff. Do not edit the catalog merely
   to include your account's responses.
 
-Run the offline PHP suite with the required PHP extensions, `proc_open`, and an
+Run the offline PHP suite with the required extensions, Sodium, `proc_open`, and an
 available loopback port:
 
 ```sh
